@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Matrix
 import android.graphics.RectF
 import android.graphics.pdf.PdfDocument
 import android.net.Uri
@@ -75,6 +76,12 @@ private fun StudioScreen(context: MainActivity) {
     var marginText by remember { mutableStateOf("8") }
     var columnsText by remember { mutableStateOf("2") }
     var showGuides by remember { mutableStateOf(true) }
+    var frontRotation by remember { mutableIntStateOf(0) }
+    var backRotation by remember { mutableIntStateOf(0) }
+    var frontOffsetX by remember { mutableFloatStateOf(0f) }
+    var frontOffsetY by remember { mutableFloatStateOf(0f) }
+    var backOffsetX by remember { mutableFloatStateOf(0f) }
+    var backOffsetY by remember { mutableFloatStateOf(0f) }
     var pdfFile by remember { mutableStateOf<File?>(null) }
     var pdfPages by remember { mutableIntStateOf(0) }
     var status by remember { mutableStateOf("Select the front and back images to start a CNIC job.") }
@@ -195,7 +202,34 @@ private fun StudioScreen(context: MainActivity) {
                     }
                 }
 
-                SectionTitle("3. Create and print", "Front and back pages are generated in matching pairs")
+                SectionTitle("3. Image alignment & rotation", "Correct sideways images and fine-tune front/back registration")
+                Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = ComposeColor.White)) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        AlignmentControls(
+                            title = "Front side", rotation = frontRotation,
+                            onRotateLeft = { frontRotation = (frontRotation - 90 + 360) % 360; pdfFile = null },
+                            onRotateRight = { frontRotation = (frontRotation + 90) % 360; pdfFile = null },
+                            onResetRotation = { frontRotation = 0; frontOffsetX = 0f; frontOffsetY = 0f; pdfFile = null },
+                            offsetX = frontOffsetX, offsetY = frontOffsetY,
+                            onOffsetX = { frontOffsetX = it; pdfFile = null },
+                            onOffsetY = { frontOffsetY = it; pdfFile = null }
+                        )
+                        HorizontalDivider()
+                        AlignmentControls(
+                            title = "Back side", rotation = backRotation,
+                            onRotateLeft = { backRotation = (backRotation - 90 + 360) % 360; pdfFile = null },
+                            onRotateRight = { backRotation = (backRotation + 90) % 360; pdfFile = null },
+                            onResetRotation = { backRotation = 0; backOffsetX = 0f; backOffsetY = 0f; pdfFile = null },
+                            offsetX = backOffsetX, offsetY = backOffsetY,
+                            onOffsetX = { backOffsetX = it; pdfFile = null },
+                            onOffsetY = { backOffsetY = it; pdfFile = null }
+                        )
+                        Text("Auto-fit keeps the complete image inside the card. X/Y adjustments move the printed image in millimetres for printer-feed calibration; use a plain-paper test first.",
+                            fontSize = 11.sp, color = ComposeColor(0xFF52627D))
+                    }
+                }
+
+                SectionTitle("4. Create and print", "Front and back pages are generated in matching pairs")
                 Button(
                     onClick = {
                         if (front == null || back == null) {
@@ -206,7 +240,8 @@ private fun StudioScreen(context: MainActivity) {
                             try {
                                 val result = createCnicPdf(
                                     context, front!!, back!!, copies,
-                                    cardW!!, cardH!!, gap!!, margin!!, columns, showGuides
+                                    cardW!!, cardH!!, gap!!, margin!!, columns, showGuides,
+                                    frontRotation, backRotation, frontOffsetX, frontOffsetY, backOffsetX, backOffsetY
                                 )
                                 pdfFile = result.first
                                 pdfPages = result.second
@@ -238,6 +273,7 @@ private fun StudioScreen(context: MainActivity) {
                     onClick = {
                         front = null; back = null; copiesText = "6"; widthText = "85.6"; heightText = "54"
                         gapText = "5"; marginText = "8"; columnsText = "2"; showGuides = true
+                        frontRotation = 0; backRotation = 0; frontOffsetX = 0f; frontOffsetY = 0f; backOffsetX = 0f; backOffsetY = 0f
                         pdfFile = null; pdfPages = 0; status = "Ready for a new CNIC job."
                     },
                     modifier = Modifier.fillMaxWidth()
@@ -271,6 +307,36 @@ private fun StudioScreen(context: MainActivity) {
             }
         }
     }
+}
+
+@Composable
+private fun AlignmentControls(
+    title: String, rotation: Int,
+    onRotateLeft: () -> Unit, onRotateRight: () -> Unit, onResetRotation: () -> Unit,
+    offsetX: Float, offsetY: Float, onOffsetX: (Float) -> Unit, onOffsetY: (Float) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, fontWeight = FontWeight.Bold, color = ComposeColor(0xFF172B58), modifier = Modifier.weight(1f))
+            Text("$rotation°", fontWeight = FontWeight.SemiBold, color = ComposeColor(0xFF2457D6))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = onRotateLeft, modifier = Modifier.weight(1f)) { Text("↶ Rotate left 90°") }
+            OutlinedButton(onClick = onRotateRight, modifier = Modifier.weight(1f)) { Text("↷ Rotate right 90°") }
+        }
+        Text("Horizontal adjustment: ${"%.1f".format(offsetX)} mm", fontSize = 12.sp)
+        Slider(value = offsetX, onValueChange = onOffsetX, valueRange = -5f..5f)
+        Text("Vertical adjustment: ${"%.1f".format(offsetY)} mm", fontSize = 12.sp)
+        Slider(value = offsetY, onValueChange = onOffsetY, valueRange = -5f..5f)
+        TextButton(onClick = onResetRotation) { Text("Reset rotation and alignment") }
+    }
+}
+
+private fun rotateForPrint(source: Bitmap, degrees: Int): Bitmap {
+    val normalized = ((degrees % 360) + 360) % 360
+    if (normalized == 0) return source
+    val matrix = Matrix().apply { postRotate(normalized.toFloat()) }
+    return Bitmap.createBitmap(source, 0, 0, source.width, source.height, matrix, true)
 }
 
 @Composable
@@ -317,7 +383,9 @@ private data class PrintGrid(val columns: Int, val rows: Int, val perSheet: Int,
 private fun createCnicPdf(
     context: Context, front: Bitmap, back: Bitmap, copies: Int,
     widthMm: Float, heightMm: Float, gapMm: Float, marginMm: Float,
-    requestedColumns: Int, showGuides: Boolean
+    requestedColumns: Int, showGuides: Boolean,
+    frontRotation: Int, backRotation: Int,
+    frontOffsetXmm: Float, frontOffsetYmm: Float, backOffsetXmm: Float, backOffsetYmm: Float
 ): Pair<File, Int> {
     val pageWidth = 595
     val pageHeight = 842
@@ -353,7 +421,9 @@ private fun createCnicPdf(
             val page = document.startPage(info)
             val canvas = page.canvas
             canvas.drawColor(Color.WHITE)
-            val source = if (side == 0) front else back
+            val source = if (side == 0) rotateForPrint(front, frontRotation) else rotateForPrint(back, backRotation)
+            val offsetX = pt(if (side == 0) frontOffsetXmm else backOffsetXmm)
+            val offsetY = pt(if (side == 0) frontOffsetYmm else backOffsetYmm)
             val remaining = (copies - copyIndex).coerceAtMost(grid.perSheet)
             for (slot in 0 until remaining) {
                 val col = slot % grid.columns
@@ -367,8 +437,8 @@ private fun createCnicPdf(
                 val drawW = source.width * scale
                 val drawH = source.height * scale
                 val fitted = RectF(
-                    target.centerX() - drawW / 2f, target.centerY() - drawH / 2f,
-                    target.centerX() + drawW / 2f, target.centerY() + drawH / 2f
+                    target.centerX() - drawW / 2f + offsetX, target.centerY() - drawH / 2f + offsetY,
+                    target.centerX() + drawW / 2f + offsetX, target.centerY() + drawH / 2f + offsetY
                 )
                 canvas.drawBitmap(source, null, fitted, imagePaint)
                 if (showGuides) canvas.drawRect(target, borderPaint)
