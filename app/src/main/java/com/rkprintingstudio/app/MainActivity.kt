@@ -2,6 +2,7 @@ package com.rkprintingstudio.app
 
 import android.content.Context
 import android.content.Intent
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -23,6 +24,7 @@ import androidx.core.content.FileProvider
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.FileProvider
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -297,6 +299,36 @@ private fun StudioScreen(context: MainActivity) {
                         Icon(Icons.Default.Print, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
                         Text("PRINT FRONT + BACK (DUPLEX)", fontWeight = FontWeight.Bold)
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            val file = pdfFile
+                            if (file == null) {
+                                status = "Prepare the duplex PDF first."
+                            } else {
+                                try {
+                                    val uri = FileProvider.getUriForFile(
+                                        context, "${context.packageName}.fileprovider", file
+                                    )
+                                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                        type = "application/pdf"
+                                        putExtra(Intent.EXTRA_STREAM, uri)
+                                        clipData = android.content.ClipData.newUri(context.contentResolver, "CNIC duplex PDF", uri)
+                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    }
+                                    context.startActivity(Intent.createChooser(shareIntent, "Open PDF with Epson or another print app"))
+                                } catch (e: Exception) {
+                                    status = "Could not share PDF: ${e.message ?: "Unknown error"}"
+                                }
+                            }
+                        },
+                        enabled = pdfFile != null,
+                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                        shape = RoundedCornerShape(15.dp)
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("SHARE PDF WITH EPSON PRINT APP")
                     }
                     OutlinedButton(
                         onClick = {
