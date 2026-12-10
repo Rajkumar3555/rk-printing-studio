@@ -1,6 +1,7 @@
 package com.rkprintingstudio.app
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -18,6 +19,7 @@ import android.print.PrintDocumentAdapter
 import android.print.PrintDocumentInfo
 import android.print.PrintManager
 import androidx.activity.ComponentActivity
+import androidx.core.content.FileProvider
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -296,6 +298,18 @@ private fun StudioScreen(context: MainActivity) {
                         Spacer(Modifier.width(8.dp))
                         Text("PRINT FRONT + BACK (DUPLEX)", fontWeight = FontWeight.Bold)
                     }
+                    OutlinedButton(
+                        onClick = {
+                            pdfFile?.let { sharePdfToEpsonApps(context, it) }
+                                ?: run { status = "Prepare the duplex PDF first." }
+                        },
+                        enabled = pdfFile != null,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("SHARE PDF TO EPSON PRINT APP")
+                    }
                     OutlinedButton(onClick = {
                         people.clear(); people.add(CnicPerson()); selectedPerson = 0
                         pdfFile = null; pdfPages = 0; status = "New print job. Add CNIC images."
@@ -542,4 +556,24 @@ private fun printPdf(context: Context, file: File, pageCount: Int, duplexMode: I
         .setResolution(PrintAttributes.Resolution("raja", "Default", 300, 300))
         .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
         .setDuplexMode(duplexMode).build())
+}
+
+
+private fun sharePdfToEpsonApps(context: Context, file: File) {
+    try {
+        val uri = FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            file
+        )
+        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "application/pdf"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            clipData = android.content.ClipData.newUri(context.contentResolver, file.name, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(sendIntent, "Send CNIC PDF to Epson printing app"))
+    } catch (e: Exception) {
+        android.widget.Toast.makeText(context, "Unable to share PDF: ${e.message ?: "Unknown error"}", android.widget.Toast.LENGTH_LONG).show()
+    }
 }
