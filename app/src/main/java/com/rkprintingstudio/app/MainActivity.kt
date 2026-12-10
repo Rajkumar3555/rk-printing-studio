@@ -79,10 +79,10 @@ private fun StudioScreen(context: MainActivity) {
     var selectedPerson by remember { mutableIntStateOf(0) }
     var pickingSide by remember { mutableStateOf("front") }
     var showSettings by remember { mutableStateOf(false) }
-    var widthText by remember { mutableStateOf("85.6") }
-    var heightText by remember { mutableStateOf("54") }
-    var gapText by remember { mutableStateOf("2") }
-    var marginText by remember { mutableStateOf("2") }
+    var widthText by remember { mutableStateOf("86") }
+    var heightText by remember { mutableStateOf("58") }
+    var gapText by remember { mutableStateOf("12") }
+    var marginText by remember { mutableStateOf("12") }
     var columnsText by remember { mutableStateOf("2") }
     var showGuides by remember { mutableStateOf(true) }
     var frontRotation by remember { mutableIntStateOf(0) }
@@ -178,7 +178,7 @@ private fun StudioScreen(context: MainActivity) {
                             }
                             Text("Preview each person's front and back, set copies, then print the complete batch.",
                                 color = ComposeColor(0xFFDCE6FF), fontSize = 12.sp)
-                            Text("Standard card • 85.6 × 54 mm • A4 sheets", color = ComposeColor.White, fontSize = 12.sp)
+                            Text("Custom CNIC • 86 × 58 mm • A4 sheets", color = ComposeColor.White, fontSize = 12.sp)
                         }
                     }
 
@@ -384,14 +384,14 @@ private fun SettingsScreen(
                 NumberField("Outer page margin (mm)", margin, onMargin, Modifier.weight(1f))
             }
             NumberField("Columns per row (1–4)", columns, onColumns, Modifier.fillMaxWidth())
-            Text("Reduced 2 mm default outer margins and 2 mm copy gaps use more of the A4 sheet. CNICs remain at the selected real-world size; left/right free space depends on how many card columns fit.", fontSize = 12.sp, color = ComposeColor(0xFF667085))
+            Text("Default layout: 86 × 58 mm cards, 12 mm between copies, and 12 mm outer page margins. Front and back use identical positions.", fontSize = 12.sp, color = ComposeColor(0xFF667085))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = guides, onCheckedChange = onGuides)
                 Text("Show dashed cutting guides")
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SuggestionChip(onClick = { onWidth("85.6"); onHeight("54") }, label = { Text("Standard CNIC") })
-                SuggestionChip(onClick = { onGap("2"); onMargin("2"); onColumns("2") }, label = { Text("Balanced layout") })
+                SuggestionChip(onClick = { onWidth("86"); onHeight("58") }, label = { Text("Standard CNIC") })
+                SuggestionChip(onClick = { onGap("12"); onMargin("12"); onColumns("2") }, label = { Text("Balanced layout") })
             }
         }
     }
