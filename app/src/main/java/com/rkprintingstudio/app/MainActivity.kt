@@ -81,8 +81,8 @@ private fun StudioScreen(context: MainActivity) {
     var showSettings by remember { mutableStateOf(false) }
     var widthText by remember { mutableStateOf("85.6") }
     var heightText by remember { mutableStateOf("54") }
-    var gapText by remember { mutableStateOf("5") }
-    var marginText by remember { mutableStateOf("8") }
+    var gapText by remember { mutableStateOf("2") }
+    var marginText by remember { mutableStateOf("2") }
     var columnsText by remember { mutableStateOf("2") }
     var showGuides by remember { mutableStateOf(true) }
     var frontRotation by remember { mutableIntStateOf(0) }
@@ -380,18 +380,18 @@ private fun SettingsScreen(
                 NumberField("Height (mm)", height, onHeight, Modifier.weight(1f))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                NumberField("Equal gap (mm)", gap, onGap, Modifier.weight(1f))
-                NumberField("Page margin (mm)", margin, onMargin, Modifier.weight(1f))
+                NumberField("Copy gap (mm)", gap, onGap, Modifier.weight(1f))
+                NumberField("Outer page margin (mm)", margin, onMargin, Modifier.weight(1f))
             }
             NumberField("Columns per row (1–4)", columns, onColumns, Modifier.fillMaxWidth())
-            Text("One equal gap is used left-to-right and top-to-bottom. The copy grid is centered on each A4 sheet, with matching positions on front and back.", fontSize = 12.sp, color = ComposeColor(0xFF667085))
+            Text("Reduced 2 mm default outer margins and 2 mm copy gaps use more of the A4 sheet. CNICs remain at the selected real-world size; left/right free space depends on how many card columns fit.", fontSize = 12.sp, color = ComposeColor(0xFF667085))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = guides, onCheckedChange = onGuides)
                 Text("Show dashed cutting guides")
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SuggestionChip(onClick = { onWidth("85.6"); onHeight("54") }, label = { Text("Standard CNIC") })
-                SuggestionChip(onClick = { onGap("5"); onMargin("8"); onColumns("2") }, label = { Text("Balanced layout") })
+                SuggestionChip(onClick = { onGap("2"); onMargin("2"); onColumns("2") }, label = { Text("Balanced layout") })
             }
         }
     }
