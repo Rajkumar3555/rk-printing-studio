@@ -380,10 +380,11 @@ private fun SettingsScreen(
                 NumberField("Height (mm)", height, onHeight, Modifier.weight(1f))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                NumberField("Gap (mm)", gap, onGap, Modifier.weight(1f))
+                NumberField("Equal gap (mm)", gap, onGap, Modifier.weight(1f))
                 NumberField("Page margin (mm)", margin, onMargin, Modifier.weight(1f))
             }
             NumberField("Columns per row (1–4)", columns, onColumns, Modifier.fillMaxWidth())
+            Text("One equal gap is used left-to-right and top-to-bottom. The copy grid is centered on each A4 sheet, with matching positions on front and back.", fontSize = 12.sp, color = ComposeColor(0xFF667085))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = guides, onCheckedChange = onGuides)
                 Text("Show dashed cutting guides")
@@ -512,10 +513,6 @@ private fun createBatchCnicPdf(
     if (columns < 1 || maxRows < 1) throw IllegalArgumentException("Selected card size and margins do not fit on A4.")
     val rows = maxRows
     val perSheet = columns * rows
-    val gridW = columns * cardW + (columns - 1) * gap
-    val gridH = rows * cardH + (rows - 1) * gap
-    val startX = (pageWidth - gridW) / 2f
-    val startY = (pageHeight - gridH) / 2f
     val copies = jobs.flatMap { job -> List(job.copies) { job } }
     val sheetCount = ceil(copies.size.toFloat() / perSheet).toInt()
     val document = PdfDocument()
@@ -534,6 +531,12 @@ private fun createBatchCnicPdf(
             canvas.drawColor(Color.WHITE)
             val first = sheet * perSheet
             val last = min(first + perSheet, copies.size)
+            val copiesOnThisSheet = last - first
+            val actualRows = ceil(copiesOnThisSheet.toFloat() / columns).toInt()
+            val gridW = columns * cardW + (columns - 1) * gap
+            val gridH = actualRows * cardH + (actualRows - 1) * gap
+            val startX = (pageWidth - gridW) / 2f
+            val startY = (pageHeight - gridH) / 2f
             for (copyIndex in first until last) {
                 val slot = copyIndex - first
                 val col = slot % columns
