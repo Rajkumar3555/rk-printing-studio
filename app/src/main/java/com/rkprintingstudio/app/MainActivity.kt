@@ -6,7 +6,6 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.PathEffect
 import android.graphics.RectF
 import android.graphics.pdf.PdfDocument
 import android.net.Uri
@@ -201,7 +200,7 @@ private fun StudioScreen(context: MainActivity) {
                     onClick = {
                         if (front == null || back == null) {
                             status = "Please select both front and back images."
-                        } else if (copiesText.toIntOrNull() !in 1..1000 || !settingsValid) {
+                        } else if (copiesText.toIntOrNull()?.let { it in 1..1000 } != true || !settingsValid) {
                             status = "Check the copy count and dimensions. Use valid millimetre values."
                         } else {
                             try {
